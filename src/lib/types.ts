@@ -96,6 +96,7 @@ export type Casino = {
   slug: string;
   name: string;
   logoUrl: string;
+  coverUrl: string;
   accent: string;
   rating: number;
   bonusTitle: string;

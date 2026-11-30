@@ -95,6 +95,7 @@ export const blankCasino: Casino = {
   slug: "",
   name: "",
   logoUrl: "",
+  coverUrl: "",
   accent: "#c8a15f",
   rating: 8,
   bonusTitle: "",

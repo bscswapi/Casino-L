@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { adminPassword, createSession, safeEqual, SESSION_COOKIE, SESSION_TTL, verifySession } from "@/lib/auth";
 import { seedDB } from "@/lib/seed";
 import { defaultTexts, TEXT_KEYS } from "@/lib/texts";
-import { getFreshDB, saveDB } from "@/lib/store";
+import { getFreshDB, saveDB, saveImage } from "@/lib/store";
+import { normalizeDB } from "@/lib/store";
 import { BONUS_TYPES, type BonusType, type Casino, type DB, type Pair, type Post } from "@/lib/types";
 import { slugify, uid } from "@/lib/utils";
 
@@ -62,6 +63,22 @@ export async function logout() {
   redirect("/admin/login");
 }
 
+/* ---------- Картинки ---------- */
+
+/** Принимает уже сжатую в браузере картинку (data URL), кладёт в хранилище, возвращает короткий адрес /img/… */
+export async function uploadImage(dataUrl: string): Promise<{ url?: string; error?: string }> {
+  await requireAdmin();
+  if (!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) return { error: "Это не картинка (нужен JPG, PNG или WebP)" };
+  if (dataUrl.length > 900_000) return { error: "Картинка слишком тяжёлая, возьмите поменьше" };
+  try {
+    const id = uid();
+    await saveImage(id, dataUrl);
+    return { url: `/img/${id}` };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Не удалось загрузить" };
+  }
+}
+
 /* ---------- Казино ---------- */
 
 export async function saveCasino(_: FormState, fd: FormData): Promise<FormState> {
@@ -85,6 +102,7 @@ export async function saveCasino(_: FormState, fd: FormData): Promise<FormState>
       slug,
       name,
       logoUrl: str(fd, "logoUrl", 400_000),
+      coverUrl: str(fd, "coverUrl", 400_000),
       accent: /^#[0-9a-f]{6}$/i.test(str(fd, "accent")) ? str(fd, "accent") : "#c8a15f",
       rating,
       bonusTitle: str(fd, "bonusTitle", 200),
@@ -308,4 +326,26 @@ export async function resetDemo() {
   });
   if (err) throw new Error(err);
   redirect("/admin?reset=1");
+}
+
+/** Восстановление из файла резервной копии (скачивается в Настройки → Резервная копия) */
+export async function restoreBackup(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Выберите файл резервной копии (.json)" };
+  if (file.size > 25_000_000) return { error: "Файл слишком большой" };
+  try {
+    const raw = JSON.parse(await file.text()) as { app?: string; db?: Partial<DB>; images?: Record<string, string> };
+    if (raw.app !== "casino-l-backup" || !raw.db || !Array.isArray(raw.db.casinos) || !Array.isArray(raw.db.posts)) {
+      return { error: "Это не файл резервной копии этого сайта" };
+    }
+    for (const [id, data] of Object.entries(raw.images ?? {})) {
+      if (/^[a-z0-9]{4,40}$/i.test(id) && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(data)) await saveImage(id, data);
+    }
+    await saveDB(normalizeDB(raw.db));
+  } catch (e) {
+    return { error: e instanceof Error && e.message.startsWith("Хранилище") ? e.message : "Не удалось прочитать файл — он повреждён?" };
+  }
+  revalidatePath("/", "layout");
+  return { ok: "Данные восстановлены из копии — уже на сайте" };
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { uploadImage } from "@/app/admin/actions";
 
 export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -123,7 +124,7 @@ export function ChipsInput({
   );
 }
 
-/** Сжимает картинку в браузере до data URL, чтобы логотип не требовал хостинга */
+/** Сжимает картинку в браузере (WebP), подбирая качество, чтобы файл не вышел за ~600 КБ */
 async function fileToDataUrl(file: File, max: number) {
   const url = URL.createObjectURL(file);
   try {
@@ -138,7 +139,12 @@ async function fileToDataUrl(file: File, max: number) {
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/webp", 0.85);
+    let out = "";
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      out = canvas.toDataURL("image/webp", q);
+      if (out.length < 600_000) break;
+    }
+    return out;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -148,59 +154,76 @@ export function ImageInput({
   name,
   value,
   onChange,
-  maxSize = 256,
+  maxSize = 400,
   allowUpload = true,
+  placeholder = "https://…/image.png",
 }: {
   name: string;
   value: string;
   onChange: (v: string) => void;
   maxSize?: number;
   allowUpload?: boolean;
+  placeholder?: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const isData = value.startsWith("data:");
+
+  async function pick(f: File) {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await uploadImage(await fileToDataUrl(f, maxSize));
+      if (res.url) onChange(res.url);
+      else setError(res.error ?? "Не удалось загрузить");
+    } catch {
+      setError("Не удалось загрузить. Проверьте, что файл — картинка (JPG, PNG, WebP).");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={value} />
-      <div className="flex gap-2">
-        <input
-          value={isData ? "" : value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={isData ? "Загружен файл" : "https://…/logo.png"}
-          className="field min-w-0 flex-1"
-        />
+      <div className="flex flex-wrap gap-2">
         {allowUpload && (
-          <label className="grid shrink-0 cursor-pointer place-items-center border border-aurum/30 px-4 text-[0.7rem] tracking-[0.16em] text-ash uppercase transition-colors hover:border-ember hover:text-marble">
-            {busy ? "…" : "Файл"}
+          <label className="grid shrink-0 cursor-pointer place-items-center border border-ember/60 bg-ember/10 px-5 py-3 text-[0.72rem] tracking-[0.16em] text-ember uppercase transition-colors hover:bg-ember/20">
+            {busy ? "Загружаю…" : "⬆ Загрузить файл"}
             <input
               type="file"
               accept="image/*"
               className="sr-only"
-              onChange={async (e) => {
+              disabled={busy}
+              onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (!f) return;
-                setBusy(true);
-                try {
-                  onChange(await fileToDataUrl(f, maxSize));
-                } finally {
-                  setBusy(false);
-                  e.target.value = "";
-                }
+                e.target.value = "";
+                if (f) void pick(f);
               }}
             />
           </label>
         )}
+        <input
+          value={isData ? "" : value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={isData ? "Загружен файл" : allowUpload ? "или вставьте ссылку на картинку" : placeholder}
+          className="field min-w-0 flex-1 basis-48"
+        />
         {value && (
           <button
             type="button"
             onClick={() => onChange("")}
-            className="shrink-0 border border-aurum/20 px-3 text-ash hover:text-garnet"
-            aria-label="Убрать картинку"
+            className="shrink-0 border border-aurum/20 px-4 text-[0.7rem] tracking-[0.12em] text-ash uppercase hover:text-garnet"
           >
-            ×
+            Убрать
           </button>
         )}
       </div>
+      {error && <p className="text-[0.8rem] text-garnet">{error}</p>}
+      {value && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="" className="max-h-40 max-w-full border hairline bg-basalt object-contain p-1" />
+      )}
     </div>
   );
 }
@@ -217,4 +240,16 @@ export function Notice({ state }: { state: { error?: string; ok?: string } | und
       {state.error ?? state.ok}
     </p>
   );
+}
+
+/** Предупреждает браузером, если уходишь со страницы с несохранёнными правками. Вешать на <form>. */
+export function useDirtyGuard() {
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [dirty]);
+  return { onChange: () => setDirty(true), markSaved: () => setDirty(false) };
 }

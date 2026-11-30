@@ -60,7 +60,7 @@ async function writeFile(file: string, data: unknown) {
   await fs.rename(tmp, file);
 }
 
-function normalize(db: Partial<DB> | null): DB {
+export function normalizeDB(db: Partial<DB> | null): DB {
   if (!db) return seedDB();
   return {
     settings: { ...defaultSettings, ...db.settings },
@@ -77,9 +77,9 @@ async function loadDB(): Promise<DB> {
   const mode = storageMode();
   if (mode === "redis") {
     const raw = await redis<string | null>(["GET", DB_KEY]);
-    return normalize(raw ? (JSON.parse(raw) as DB) : null);
+    return normalizeDB(raw ? (JSON.parse(raw) as DB) : null);
   }
-  if (mode === "file") return normalize(await readFile<DB>(DB_FILE));
+  if (mode === "file") return normalizeDB(await readFile<DB>(DB_FILE));
   return seedDB();
 }
 
@@ -102,6 +102,27 @@ export async function saveDB(db: DB) {
   throw new Error(
     "Хранилище не подключено. На Vercel откройте Storage → Upstash Redis → Connect, затем сделайте Redeploy.",
   );
+}
+
+/* Загруженные картинки: каждая в своём ключе, чтобы не раздувать основной документ */
+
+const IMG_DIR = path.join(DATA_DIR, "img");
+
+export async function saveImage(id: string, dataUrl: string) {
+  const mode = storageMode();
+  if (mode === "redis") return void (await redis(["SET", `img:${id}`, dataUrl]));
+  if (mode === "file") {
+    await fs.mkdir(IMG_DIR, { recursive: true });
+    return void (await fs.writeFile(path.join(IMG_DIR, `${id}.txt`), dataUrl));
+  }
+  throw new Error("Хранилище не подключено — картинку некуда сохранить.");
+}
+
+export async function loadImage(id: string): Promise<string | null> {
+  const mode = storageMode();
+  if (mode === "redis") return redis<string | null>(["GET", `img:${id}`]);
+  if (mode === "file") return fs.readFile(path.join(IMG_DIR, `${id}.txt`), "utf8").catch(() => null);
+  return null;
 }
 
 export async function trackClick(id: string) {

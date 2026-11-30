@@ -8,14 +8,26 @@ import { deletePost, togglePost } from "../../actions";
 const btn =
   "grid h-9 place-items-center border border-aurum/20 px-3 text-[0.68rem] tracking-[0.12em] text-ash uppercase transition-colors hover:border-ember hover:text-marble";
 
-export default async function AdminPosts({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const { saved } = await searchParams;
-  const posts = [...(await getDB()).posts].sort((a, b) => (a.date < b.date ? 1 : -1));
+export default async function AdminPosts({ searchParams }: { searchParams: Promise<{ saved?: string; q?: string }> }) {
+  const { saved, q = "" } = await searchParams;
+  const needle = q.trim().toLowerCase();
+  const all = [...(await getDB()).posts].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const posts = needle ? all.filter((p) => `${p.title} ${p.category} ${p.slug}`.toLowerCase().includes(needle)) : all;
 
   return (
     <>
       <PageTitle title="Статьи" sub="Статьи раздела Ratgeber (пишите на немецком)" action={<AddLink href="/admin/posts/new">Написать статью</AddLink>} />
       <Saved show={saved === "1"} text="Статья сохранена" />
+      {all.length > 4 && (
+        <form className="mb-4 flex gap-2">
+          <input name="q" defaultValue={q} placeholder="Поиск по заголовку…" className="field max-w-sm py-2.5" />
+          {q && (
+            <Link href="/admin/posts" className={btn}>
+              Сбросить
+            </Link>
+          )}
+        </form>
+      )}
       <ul className="space-y-2">
         {posts.map((p) => (
           <li key={p.id} className={`plaque flex flex-wrap items-center gap-4 p-4 md:flex-nowrap ${p.published ? "" : "opacity-55"}`}>
@@ -36,6 +48,11 @@ export default async function AdminPosts({ searchParams }: { searchParams: Promi
               <Link href={`/admin/posts/${p.id}`} className={btn}>
                 Изменить
               </Link>
+              {p.published && (
+                <a href={`/ratgeber/${p.slug}`} target="_blank" className={btn}>
+                  На сайте ↗
+                </a>
+              )}
               <form action={deletePost}>
                 <input type="hidden" name="id" value={p.id} />
                 <ConfirmButton message={`Удалить статью «${p.title}»?`} className={`${btn} border-garnet/50 text-garnet hover:border-garnet`}>

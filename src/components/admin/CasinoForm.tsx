@@ -6,7 +6,7 @@ import { saveCasino } from "@/app/admin/actions";
 import { CasinoRow } from "@/components/CasinoRow";
 import { BONUS_TYPES, PRESET_PAYMENTS, PRESET_TAGS, type Casino } from "@/lib/types";
 import { score, slugify } from "@/lib/utils";
-import { ChipsInput, Field, ImageInput, Notice, SubmitButton, Toggle } from "./inputs";
+import { ChipsInput, Field, useDirtyGuard, ImageInput, Notice, SubmitButton, Toggle } from "./inputs";
 import { SeoPreview } from "./SeoPreview";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -37,8 +37,10 @@ export function CasinoForm({ casino, isNew }: { casino: Casino; isNew: boolean }
     className: "field",
   });
 
+  const guard = useDirtyGuard();
+
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={(e) => { guard.markSaved(); onSubmit(e); }} onChange={guard.onChange} className="space-y-6">
       <input type="hidden" name="id" value={isNew ? "" : c.id} />
 
       {/* Превью */}
@@ -72,8 +74,11 @@ export function CasinoForm({ casino, isNew }: { casino: Casino; isNew: boolean }
               />
             </Field>
           </div>
-          <Field label="Логотип" hint="Ссылка на картинку или файл с компьютера (сожмётся автоматически). Пусто — будут инициалы.">
-            <ImageInput name="logoUrl" value={c.logoUrl} onChange={(v) => set("logoUrl", v)} />
+          <Field label="Логотип" hint="Нажмите «Загрузить файл» (JPG, PNG, WebP — сожмётся сам) или вставьте ссылку. Пусто — будут инициалы.">
+            <ImageInput name="logoUrl" value={c.logoUrl} onChange={(v) => set("logoUrl", v)} maxSize={400} />
+          </Field>
+          <Field label="Картинка казино (скриншот / баннер)" hint="Необязательно. Показывается на странице обзора над текстом. Лучше широкая, от 1200 px.">
+            <ImageInput name="coverUrl" value={c.coverUrl} onChange={(v) => set("coverUrl", v)} maxSize={1600} />
           </Field>
           <div className="grid gap-5 sm:grid-cols-3">
             <Field label="Цвет бренда">

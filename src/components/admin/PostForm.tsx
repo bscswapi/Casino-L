@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState } from "react";
 import { savePost } from "@/app/admin/actions";
 import { POST_CATEGORIES, type Post } from "@/lib/types";
 import { slugify } from "@/lib/utils";
-import { Field, ImageInput, Notice, SubmitButton, Toggle } from "./inputs";
+import { Field, ImageInput, useDirtyGuard, Notice, SubmitButton, Toggle } from "./inputs";
 import { SeoPreview } from "./SeoPreview";
 
 export function PostForm({ post, isNew }: { post: Post; isNew: boolean }) {
@@ -24,8 +24,10 @@ export function PostForm({ post, isNew }: { post: Post; isNew: boolean }) {
   const [seoTitle, setSeoTitle] = useState(post.seoTitle);
   const [seoDescription, setSeoDescription] = useState(post.seoDescription);
 
+  const guard = useDirtyGuard();
+
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={(e) => { guard.markSaved(); onSubmit(e); }} onChange={guard.onChange} className="space-y-6">
       <input type="hidden" name="id" value={isNew ? "" : post.id} />
       <Notice state={state} />
 
@@ -97,13 +99,9 @@ export function PostForm({ post, isNew }: { post: Post; isNew: boolean }) {
           <Field label="Дата">
             <input type="date" name="date" defaultValue={post.date} className="field" />
           </Field>
-          <Field label="Обложка" hint="Ссылка на картинку (лучше 1600×800). Пусто — будет золотой орнамент.">
-            <ImageInput name="coverUrl" value={cover} onChange={setCover} allowUpload={false} />
+          <Field label="Обложка" hint="Загрузите файл или вставьте ссылку (лучше 1600×800). Пусто — будет золотой орнамент.">
+            <ImageInput name="coverUrl" value={cover} onChange={setCover} maxSize={1600} />
           </Field>
-          {cover && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt="" className="aspect-[2/1] w-full border hairline object-cover" />
-          )}
         </div>
       </div>
 

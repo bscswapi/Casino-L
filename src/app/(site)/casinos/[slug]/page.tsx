@@ -157,6 +157,10 @@ export default async function CasinoPage({ params }: Props) {
           </aside>
 
           <div className="lg:order-1 lg:col-span-8">
+            {casino.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={casino.coverUrl} alt={casino.name} loading="lazy" className="mb-10 aspect-[16/8] w-full border hairline object-cover" />
+            )}
             {(casino.pros.length > 0 || casino.cons.length > 0) && (
               <div className="grid gap-px bg-aurum/15 sm:grid-cols-2">
                 <div className="bg-nyx p-6 md:p-7">

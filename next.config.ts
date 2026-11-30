@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   // Старые английские адреса → новые немецкие (301, чтобы не терять ссылки)
   async redirects() {
     const types: [string, string][] = [
