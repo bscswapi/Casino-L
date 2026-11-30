@@ -38,8 +38,8 @@ export default async function AdminPosts({ searchParams }: { searchParams: Promi
               </Link>
               <form action={deletePost}>
                 <input type="hidden" name="id" value={p.id} />
-                <ConfirmButton message={`Удалить статью «${p.title}»?`} className={`${btn} w-9 px-0 hover:border-garnet hover:text-garnet`}>
-                  ×
+                <ConfirmButton message={`Удалить статью «${p.title}»?`} className={`${btn} border-garnet/50 text-garnet hover:border-garnet`}>
+                  Удалить
                 </ConfirmButton>
               </form>
             </div>

@@ -75,8 +75,8 @@ export default async function AdminCasinos({ searchParams }: { searchParams: Pro
               </form>
               <form action={deleteCasino}>
                 <input type="hidden" name="id" value={c.id} />
-                <ConfirmButton message={`Удалить «${c.name}»? Это нельзя отменить.`} className={`${iconBtn} hover:border-garnet hover:text-garnet`}>
-                  ×
+                <ConfirmButton message={`Удалить «${c.name}»? Это нельзя отменить.`} className={`${iconBtn} w-auto border-garnet/50 px-3 text-[0.68rem] tracking-[0.12em] text-garnet uppercase hover:border-garnet`}>
+                  Удалить
                 </ConfirmButton>
               </form>
             </div>
