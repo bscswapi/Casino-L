@@ -13,7 +13,7 @@ function payoutMinutes(s: string) {
   const n = parseFloat(t.replace(",", ".").match(/\d+(\.\d+)?/)?.[0] ?? "999");
   if (/sofort|instant/.test(t)) return 0;
   if (/min/.test(t)) return n;
-  if (/std|stunde|hour|\bh\b/.test(t)) return n * 60;
+  if (/std|stunde|hour|hrs?\b|\bh\b/.test(t)) return n * 60;
   if (/tag|day/.test(t)) return n * 1440;
   return 99999;
 }

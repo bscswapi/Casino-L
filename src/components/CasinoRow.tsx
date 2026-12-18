@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { Casino } from "@/lib/types";
 import { isWagerFree, pad } from "@/lib/utils";
 import { CopyCode } from "./CopyCode";
-import { useT } from "./TextsProvider";
+import { useLp, useT } from "./TextsProvider";
 import { CasinoLogo, ClaimButton, Score, Star } from "./ui";
 
 /** Строка рейтинга. Используется и на сайте, и как превью в админке. */
 export function CasinoRow({ casino, rank, preview = false }: { casino: Casino; rank: number; preview?: boolean }) {
   const top = rank === 1;
   const t = useT();
+  const href = useLp();
   return (
     <article
       className={`plaque group/row grid gap-5 p-5 transition-colors duration-500 hover:border-aurum/40 md:p-6 lg:grid-cols-[4.5rem_minmax(0,1.25fr)_minmax(0,1.4fr)_auto] lg:items-center lg:gap-8 ${
@@ -33,7 +34,7 @@ export function CasinoRow({ casino, rank, preview = false }: { casino: Casino; r
             {preview ? (
               casino.name || "Name"
             ) : (
-              <Link href={`/casinos/${casino.slug}`} className="transition-colors hover:text-ember">
+              <Link href={href(`/casinos/${casino.slug}`)} className="transition-colors hover:text-ember">
                 {casino.name}
               </Link>
             )}
@@ -79,7 +80,7 @@ export function CasinoRow({ casino, rank, preview = false }: { casino: Casino; r
         <div className="flex items-center gap-5">
           {!preview && (
             <Link
-              href={`/casinos/${casino.slug}`}
+              href={href(`/casinos/${casino.slug}`)}
               className="text-[0.72rem] tracking-[0.18em] text-ash uppercase transition-colors hover:text-marble"
             >
               {t("common.review")}

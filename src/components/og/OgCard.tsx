@@ -1,7 +1,23 @@
+import { CROWN_PNG } from "./crown";
+
 /* Шаблон OG-картинки 1200×630 для превью ссылок в соцсетях и мессенджерах */
 export const ogSize = { width: 1200, height: 630 };
 
-export function OgCard({ brand, eyebrow, title, subtitle, score }: { brand: string; eyebrow: string; title: string; subtitle?: string; score?: string }) {
+export function OgCard({
+  brand,
+  eyebrow,
+  title,
+  subtitle,
+  score,
+  outOf = "VON 10",
+}: {
+  brand: string;
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  score?: string;
+  outOf?: string;
+}) {
   return (
     <div
       style={{
@@ -18,9 +34,8 @@ export function OgCard({ brand, eyebrow, title, subtitle, score }: { brand: stri
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 44, border: "2px solid #c8a15f", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 14, height: 14, background: "#f0b46a", transform: "rotate(45deg)" }} />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={CROWN_PNG} width={78} height={56} alt="" />
         <div style={{ fontSize: 30, letterSpacing: 10, textTransform: "uppercase" }}>{brand}</div>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
@@ -32,7 +47,7 @@ export function OgCard({ brand, eyebrow, title, subtitle, score }: { brand: stri
         {score && (
           <div style={{ width: 190, height: 190, borderRadius: 190, border: "4px solid #c8a15f", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
             <div style={{ fontSize: 76, color: "#ede6da" }}>{score}</div>
-            <div style={{ fontSize: 20, letterSpacing: 4, color: "#a39886" }}>VON 10</div>
+            <div style={{ fontSize: 20, letterSpacing: 4, color: "#a39886" }}>{outOf}</div>
           </div>
         )}
       </div>

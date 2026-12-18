@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n";
+import { defaultFaqEn, defaultStepsEn, defaultTextsEn } from "./texts-en";
 import { BONUS_TYPES, type BonusType, type Pair } from "./types";
 
 export type { Pair };
@@ -5,6 +7,7 @@ export type { Pair };
 /*
  * Все тексты сайта, которые редактируются в админке → «Тексты».
  * key — ключ в базе (не менять), label — подпись в админке, def — текст по умолчанию.
+ * Английские тексты по умолчанию - в lib/texts-en.ts (те же ключи).
  *
  * В текстах можно писать подстановки: {year} {month} {site} {phone}
  * (и те, что указаны в hint у конкретного поля).
@@ -295,6 +298,8 @@ const BASE_GROUPS = [
       { key: "footer.help2Label", label: "Помощь 2: подпись", def: "Kostenlose Beratung ·" },
       { key: "footer.help3Label", label: "Помощь 3: подпись", def: "GGL ·" },
       { key: "footer.help3Text", label: "Помощь 3: текст", def: "Whitelist lizenzierter Anbieter" },
+      { key: "footer.agencyLabel", label: "Ссылка на OLIMP Agency: подпись", def: "Partnernetzwerk ·" },
+      { key: "footer.agencyText", label: "Ссылка на OLIMP Agency: текст", def: "OLIMP Agency", hint: "Ведёт на olimpagency.com/en. Пусто - ссылка скрыта" },
     ],
   },
   {
@@ -308,6 +313,12 @@ const BASE_GROUPS = [
       { key: "legal.privacyTitle", label: "Datenschutz: заголовок", def: "Datenschutz" },
       { key: "legal.privacySeoTitle", label: "Datenschutz: SEO Title", def: "Datenschutzerklärung" },
       { key: "legal.privacyDescription", label: "Datenschutz: SEO Description", def: "Informationen zur Verarbeitung personenbezogener Daten nach DSGVO." },
+      {
+        key: "legal.germanOnly",
+        label: "Пометка «юридически важен немецкий оригинал»",
+        def: "",
+        hint: "Нужна в английской версии, когда Impressum/Datenschutz не переведены. В немецкой оставьте пустым",
+      },
     ],
   },
   {
@@ -325,6 +336,19 @@ const BASE_GROUPS = [
       },
       { key: "age.no", label: "Кнопка «Нет»", def: "Nein" },
       { key: "age.yes", label: "Кнопка «Да»", def: "Ja, ich bin 18+" },
+    ],
+  },
+  {
+    id: "lang",
+    title: "Переключатель языка",
+    fields: [
+      { key: "lang.label", label: "Подпись переключателя (для незрячих)", def: "Sprache" },
+      {
+        key: "lang.untranslated",
+        label: "Плашка «обзор ещё не переведён»",
+        def: "",
+        hint: "Показывается на английской странице казино, пока у него нет английского обзора. В немецкой не нужна",
+      },
     ],
   },
   {
@@ -367,6 +391,22 @@ export const defaultTexts: Record<string, string> = Object.fromEntries(
   TEXT_GROUPS.flatMap((g) => g.fields.map((f) => [f.key, f.def])),
 );
 
+/** Английские типы бонусов по умолчанию - из BONUS_TYPES[].en */
+const bonusEn: Record<string, string> = Object.fromEntries(
+  BONUS_TYPES.flatMap((b) => [
+    [`bonus.${b.id}.label`, b.en.label],
+    [`bonus.${b.id}.short`, b.en.short],
+    [`bonus.${b.id}.title`, starLast(b.en.title)],
+    [`bonus.${b.id}.intro`, b.en.intro],
+  ]),
+);
+
+/** Тексты по умолчанию для языка. Нет английского - берём немецкий. */
+export const DEFAULT_TEXTS: Record<Lang, Record<string, string>> = {
+  de: defaultTexts,
+  en: { ...defaultTexts, ...bonusEn, ...defaultTextsEn },
+};
+
 export const TEXT_KEYS = Object.keys(defaultTexts);
 
 /* ---------- Списки: FAQ и шаги методики ---------- */
@@ -401,6 +441,9 @@ export const defaultSteps: Pair[] = [
   { title: "Monatlicher Nachtest", text: "Casinos ändern sich. Wir testen jeden Anbieter regelmäßig neu und entfernen alle, die nicht mehr pünktlich auszahlen." },
 ];
 
+export const DEFAULT_FAQ: Record<Lang, Pair[]> = { de: defaultFaq, en: defaultFaqEn };
+export const DEFAULT_STEPS: Record<Lang, Pair[]> = { de: defaultSteps, en: defaultStepsEn };
+
 /* ---------- Функция перевода ---------- */
 
 export type Vars = Record<string, string | number>;
@@ -411,8 +454,9 @@ export function fill(text: string, vars: Vars) {
 }
 
 /** Глобальные подстановки + сохранённые тексты поверх значений по умолчанию */
-export function makeT(texts: Record<string, string>, globals: Vars): T {
-  return (key, vars) => fill(texts[key] ?? defaultTexts[key] ?? key, { ...globals, ...vars });
+export function makeT(texts: Record<string, string>, globals: Vars, lang: Lang = "de"): T {
+  const defaults = DEFAULT_TEXTS[lang];
+  return (key, vars) => fill(texts[key] ?? defaults[key] ?? key, { ...globals, ...vars });
 }
 
 /** Убрать *звёздочки* — для title, alt и разметки */

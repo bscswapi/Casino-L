@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { siteUrl } from "@/lib/utils";
 import "./globals.css";
 
@@ -12,9 +13,11 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Язык ставит middleware для /en/…; всё остальное (сайт и админка) - немецкий корень
+  const lang = (await headers()).get("x-site-lang") === "en" ? "en" : "de";
   return (
-    <html lang="de">
+    <html lang={lang}>
       <head>
         <link rel="preload" href="/fonts/forum-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/jost-latin.woff2" as="font" type="font/woff2" crossOrigin="" />

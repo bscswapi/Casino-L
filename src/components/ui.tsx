@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { initials, score } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 
 type Variant = "primary" | "solid" | "ghost";
 
@@ -119,28 +119,18 @@ export function Star({ className = "" }: { className?: string }) {
   );
 }
 
-/** Монетка-знак бренда */
-export function Coin({ className = "" }: { className?: string }) {
+/** Знак бренда: золотая корона над стальной горой (public/brand/crown.webp, 200×144) */
+export function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="coin-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6dfb0" />
-          <stop offset=".45" stopColor="#c8a15f" />
-          <stop offset="1" stopColor="#7d5f33" />
-        </linearGradient>
-      </defs>
-      <circle cx="20" cy="20" r="19" fill="none" stroke="url(#coin-g)" strokeWidth="1.2" />
-      <circle cx="20" cy="20" r="14.5" fill="none" stroke="url(#coin-g)" strokeWidth="0.6" strokeDasharray="1.2 2.2" />
-      <path d="M20 9 L22.2 17.8 L31 20 L22.2 22.2 L20 31 L17.8 22.2 L9 20 L17.8 17.8 Z" fill="url(#coin-g)" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/brand/crown.webp" width={200} height={144} alt="" aria-hidden className={`select-none ${className}`} draggable={false} />
   );
 }
 
 export function Logo({ name, className = "" }: { name: string; className?: string }) {
   return (
     <span className={`flex items-center gap-3 ${className}`}>
-      <Coin className="h-8 w-8" />
+      <BrandMark className="h-9 w-auto" />
       <span className="inscription text-[1.25rem] tracking-[0.3em] text-marble">{name}</span>
     </span>
   );
@@ -180,39 +170,7 @@ export function CasinoLogo({
   );
 }
 
-/** Кольцо-оценка 0–10 */
-export function Score({ value, size = 56 }: { value: number; size?: number }) {
-  const r = 22;
-  const c = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(10, value)) / 10;
-  return (
-    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 50 50" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="25" cy="25" r={r} fill="none" stroke="currentColor" strokeWidth="1.5" className="text-aurum/15" />
-        <circle
-          cx="25"
-          cy="25"
-          r={r}
-          fill="none"
-          stroke="url(#score-g)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeDasharray={`${c * pct} ${c}`}
-        />
-        <defs>
-          <linearGradient id="score-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f6dfb0" />
-            <stop offset="1" stopColor="#c8a15f" />
-          </linearGradient>
-        </defs>
-      </svg>
-      <span className="font-display text-[1.15rem] leading-none text-marble" style={{ fontSize: size * 0.3 }}>
-        {score(value)}
-      </span>
-      <span className="sr-only">Bewertung {score(value)} von 10</span>
-    </span>
-  );
-}
+export { Score } from "./Score";
 
 export function SectionHead({
   eyebrow,

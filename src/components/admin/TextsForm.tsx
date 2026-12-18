@@ -2,14 +2,15 @@
 
 import { startTransition, useActionState, useMemo, useRef, useState } from "react";
 import { saveTexts } from "@/app/admin/actions";
+import type { Lang } from "@/lib/i18n";
 import { TEXT_GROUPS, type Pair } from "@/lib/texts";
 import { Notice, SubmitButton } from "./inputs";
 
-type Props = { texts: Record<string, string>; faq: Pair[]; steps: Pair[] };
+type Props = { lang: Lang; defaults: Record<string, string>; texts: Record<string, string>; faq: Pair[]; steps: Pair[] };
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е");
 
-export function TextsForm({ texts, faq, steps }: Props) {
+export function TextsForm({ lang, defaults, texts, faq, steps }: Props) {
   const [state, action, pending] = useActionState(saveTexts, undefined);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -27,22 +28,25 @@ export function TextsForm({ texts, faq, steps }: Props) {
     const set = new Set<string>();
     for (const g of TEXT_GROUPS)
       for (const f of g.fields)
-        if ([f.label, f.key, f.def, texts[f.key] ?? ""].some((s) => norm(s).includes(q))) set.add(f.key);
+        if ([f.label, f.key, defaults[f.key] ?? "", texts[f.key] ?? ""].some((s) => norm(s).includes(q))) set.add(f.key);
     return set;
-  }, [q, texts]);
+  }, [q, texts, defaults]);
 
   const extraGroups = [
     { id: "faq", title: "FAQ на главной", hint: "Вопрос и ответ. Попадает и в разметку FAQPage для Google", items: faq, a: "Вопрос", b: "Ответ" },
-    { id: "steps", title: "Шаги методики «So testen wir»", hint: "Номер (I, II, III…) ставится сам", items: steps, a: "Заголовок шага", b: "Текст" },
+    { id: "steps", title: lang === "en" ? "Шаги методики «How We Test»" : "Шаги методики «So testen wir»", hint: "Номер (I, II, III…) ставится сам", items: steps, a: "Заголовок шага", b: "Текст" },
   ];
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4" lang={lang}>
+      <input type="hidden" name="lang" value={lang} />
       <Notice state={state} />
 
       <div className="plaque grid gap-3 p-5 md:p-6">
         <p className="text-[0.9rem] leading-relaxed text-ash">
-          Здесь каждая надпись сайта. Пишите по-немецки, обращение на «du». Сохраняется сразу всё.
+          {lang === "en"
+            ? "Английская версия сайта (/en): каждая надпись по-английски. Немецкие тексты не меняются. Сохраняется сразу всё."
+            : "Здесь каждая надпись сайта. Пишите по-немецки, обращение на «du». Сохраняется сразу всё."}
         </p>
         <ul className="grid gap-1 text-[0.82rem] leading-relaxed text-dust md:grid-cols-2">
           <li>
@@ -61,7 +65,7 @@ export function TextsForm({ texts, faq, steps }: Props) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Найти текст: вставьте фразу с сайта, например «Bonus sichern»"
+          placeholder={`Найти текст: вставьте фразу с сайта, например «${lang === "en" ? "Claim Bonus" : "Bonus sichern"}»`}
           className="field mt-2"
         />
       </div>
@@ -88,8 +92,8 @@ export function TextsForm({ texts, faq, steps }: Props) {
                   name={f.key}
                   label={f.label}
                   hint={f.hint}
-                  def={f.def}
-                  value={texts[f.key] ?? f.def}
+                  def={defaults[f.key] ?? f.def}
+                  value={texts[f.key] ?? defaults[f.key] ?? f.def}
                   rows={f.rows}
                   md={f.md}
                   hidden={!!matches && !matches.has(f.key)}

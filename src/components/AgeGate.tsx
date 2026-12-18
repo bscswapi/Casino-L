@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "./TextsProvider";
-import { Coin } from "./ui";
+import { BrandMark } from "./ui";
 
 const KEY = "age-ok";
 
@@ -40,7 +40,7 @@ export function AgeGate({ siteName }: { siteName: string }) {
       className="fixed inset-0 z-[80] grid place-items-center bg-nyx/90 p-4 backdrop-blur-md"
     >
       <div className="plaque appear w-full max-w-md p-8 text-center md:p-10">
-        <Coin className="mx-auto h-14 w-14" />
+        <BrandMark className="mx-auto h-16 w-auto" />
         <p className="eyebrow mt-6">{siteName}</p>
         <h2 id="age-title" className="inscription mt-3 text-[1.9rem] text-marble">
           {t("age.title")}

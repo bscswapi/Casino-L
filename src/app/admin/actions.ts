@@ -4,11 +4,23 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminPassword, createSession, safeEqual, SESSION_COOKIE, SESSION_TTL, verifySession } from "@/lib/auth";
+import { postSlugEn } from "@/lib/localize";
 import { seedDB } from "@/lib/seed";
-import { defaultTexts, TEXT_KEYS } from "@/lib/texts";
+import { DEFAULT_TEXTS, TEXT_KEYS } from "@/lib/texts";
 import { getFreshDB, saveDB, saveImage } from "@/lib/store";
 import { normalizeDB } from "@/lib/store";
-import { BONUS_TYPES, type BonusType, type Casino, type DB, type Pair, type Post } from "@/lib/types";
+import {
+  BONUS_TYPES,
+  SETTINGS_EN_FIELDS,
+  type BonusType,
+  type Casino,
+  type CasinoEn,
+  type DB,
+  type Pair,
+  type Post,
+  type PostEn,
+  type SettingsEn,
+} from "@/lib/types";
 import { slugify, uid } from "@/lib/utils";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -38,6 +50,11 @@ const lines = (fd: FormData, key: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 const list = (fd: FormData, key: string) => [...new Set(fd.getAll(key).map((v) => String(v).trim()).filter(Boolean))];
+
+/** Собрать объект перевода: только заполненные поля (пустое = берётся немецкое / по умолчанию) */
+function compact<T extends Record<string, unknown>>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== ""))) as Partial<T>;
+}
 
 /* ---------- Вход ---------- */
 
@@ -126,6 +143,19 @@ export async function saveCasino(_: FormState, fd: FormData): Promise<FormState>
       published: fd.get("published") === "on",
       order: existing?.order ?? Math.max(0, ...db.casinos.map((c) => c.order)) + 1,
       updatedAt: new Date().toISOString(),
+      en: compact<CasinoEn>({
+        bonusTitle: str(fd, "en.bonusTitle", 200),
+        bonusDetails: str(fd, "en.bonusDetails", 600),
+        wager: str(fd, "en.wager", 40),
+        minDeposit: str(fd, "en.minDeposit", 40),
+        payoutSpeed: str(fd, "en.payoutSpeed", 40),
+        license: str(fd, "en.license", 80),
+        pros: lines(fd, "en.pros"),
+        cons: lines(fd, "en.cons"),
+        review: str(fd, "en.review", 60000),
+        seoTitle: str(fd, "en.seoTitle", 120),
+        seoDescription: str(fd, "en.seoDescription", 300),
+      }),
     };
 
     if (existing) db.casinos[db.casinos.indexOf(existing)] = data;
@@ -207,6 +237,9 @@ export async function savePost(_: FormState, fd: FormData): Promise<FormState> {
     if (!slug) return "Не получилось собрать адрес (slug) — заполните его латиницей";
     if (db.posts.some((p) => p.slug === slug && p.id !== id)) return `Адрес /ratgeber/${slug} уже занят`;
 
+    const enSlug = str(fd, "en.title") ? slugify(str(fd, "en.slug") || str(fd, "en.title")) : "";
+    if (enSlug && db.posts.some((p) => p.id !== id && postSlugEn(p) === enSlug)) return `Адрес /en/guides/${enSlug} уже занят`;
+
     const existing = db.posts.find((p) => p.id === id);
     const data: Post = {
       id: existing?.id ?? uid(),
@@ -220,6 +253,15 @@ export async function savePost(_: FormState, fd: FormData): Promise<FormState> {
       seoDescription: str(fd, "seoDescription", 300),
       published: fd.get("published") === "on",
       date: /^\d{4}-\d{2}-\d{2}$/.test(str(fd, "date")) ? str(fd, "date") : new Date().toISOString().slice(0, 10),
+      en: compact<PostEn>({
+        slug: enSlug,
+        title: str(fd, "en.title", 200),
+        excerpt: str(fd, "en.excerpt", 400),
+        category: str(fd, "en.category", 60),
+        content: str(fd, "en.content", 100000),
+        seoTitle: str(fd, "en.seoTitle", 120),
+        seoDescription: str(fd, "en.seoDescription", 300),
+      }),
     };
     if (existing) db.posts[db.posts.indexOf(existing)] = data;
     else db.posts.push(data);
@@ -271,6 +313,12 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
       impressum: str(fd, "impressum", 20000),
       privacy: str(fd, "privacy", 40000),
     };
+    // Английская версия: поля en_<ключ>. Пусто - английский текст по умолчанию
+    if (fd.has("en_heroTitle")) {
+      const en: SettingsEn = {};
+      for (const key of SETTINGS_EN_FIELDS) en[key] = str(fd, `en_${key}`, key === "privacy" ? 40000 : key === "homeSeoText" ? 60000 : 20000);
+      db.settingsEn = compact(en);
+    }
   });
   return err ? { error: err } : { ok: "Настройки сохранены" };
 }
@@ -292,24 +340,33 @@ function pairs(fd: FormData, key: string): Pair[] {
 
 export async function saveTexts(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
+  const en = str(fd, "lang") === "en";
+  const defaults = DEFAULT_TEXTS[en ? "en" : "de"];
   const err = await mutate((db) => {
+    const saved = en ? db.textsEn : db.texts;
     const texts: Record<string, string> = {};
     for (const key of TEXT_KEYS) {
       const v = fd.get(key);
       if (v === null) {
         // поля нет в форме — оставляем как было
-        if (key in db.texts) texts[key] = db.texts[key];
+        if (key in saved) texts[key] = saved[key];
         continue;
       }
       const value = String(v).replace(/\r\n/g, "\n").trim().slice(0, 40000);
       // Храним только то, что отличается от текста по умолчанию
-      if (value !== defaultTexts[key]) texts[key] = value;
+      if (value !== defaults[key]) texts[key] = value;
     }
-    db.texts = texts;
-    if (fd.has("faq")) db.faq = pairs(fd, "faq");
-    if (fd.has("steps")) db.steps = pairs(fd, "steps");
+    if (en) {
+      db.textsEn = texts;
+      if (fd.has("faq")) db.faqEn = pairs(fd, "faq");
+      if (fd.has("steps")) db.stepsEn = pairs(fd, "steps");
+    } else {
+      db.texts = texts;
+      if (fd.has("faq")) db.faq = pairs(fd, "faq");
+      if (fd.has("steps")) db.steps = pairs(fd, "steps");
+    }
   });
-  return err ? { error: err } : { ok: "Тексты сохранены — уже на сайте" };
+  return err ? { error: err } : { ok: en ? "Английские тексты сохранены - уже на сайте" : "Тексты сохранены - уже на сайте" };
 }
 
 /** Вернуть демо-контент (немецкий). Клики не трогаем. */
@@ -323,6 +380,10 @@ export async function resetDemo() {
     db.texts = seed.texts;
     db.faq = seed.faq;
     db.steps = seed.steps;
+    db.settingsEn = seed.settingsEn;
+    db.textsEn = seed.textsEn;
+    db.faqEn = seed.faqEn;
+    db.stepsEn = seed.stepsEn;
   });
   if (err) throw new Error(err);
   redirect("/admin?reset=1");

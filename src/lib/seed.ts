@@ -1,9 +1,11 @@
 import type { Casino, DB, Post, Settings } from "./types";
 import { defaultFaq, defaultSteps } from "./texts";
+import { defaultFaqEn, defaultStepsEn } from "./texts-en";
 
 /*
  * Демо-контент на немецком. Все казино вымышленные — заказчик заменит их
  * своими через /admin. Ссылки ведут на example.com.
+ * Английские переводы демо-контента - в seed-en.ts.
  */
 
 export const defaultImpressum = `## Angaben gemäß § 5 DDG
@@ -380,5 +382,9 @@ export function seedDB(): DB {
     texts: {},
     faq: defaultFaq,
     steps: defaultSteps,
+    settingsEn: {},
+    textsEn: {},
+    faqEn: defaultFaqEn,
+    stepsEn: defaultStepsEn,
   });
 }

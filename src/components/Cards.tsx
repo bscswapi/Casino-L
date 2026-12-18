@@ -5,11 +5,13 @@ import type { Casino, Post } from "@/lib/types";
 import { bonusText } from "@/lib/texts";
 import { formatDate, isWagerFree, score } from "@/lib/utils";
 import { CopyCode } from "./CopyCode";
-import { useT } from "./TextsProvider";
+import { useLang, useLp, useT } from "./TextsProvider";
 import { CasinoLogo, ClaimButton, Spear } from "./ui";
 
 export function BonusCard({ casino }: { casino: Casino }) {
   const t = useT();
+  const lang = useLang();
+  const href = useLp();
   return (
     <article className="plaque flex h-full flex-col p-6 transition-colors duration-500 hover:border-aurum/40">
       <div className="flex items-center justify-between gap-4">
@@ -17,12 +19,12 @@ export function BonusCard({ casino }: { casino: Casino }) {
           <CasinoLogo name={casino.name} logoUrl={casino.logoUrl} accent={casino.accent} size="sm" />
           <div className="min-w-0">
             <Link
-              href={`/casinos/${casino.slug}`}
+              href={href(`/casinos/${casino.slug}`)}
               className="block truncate font-display text-[1.15rem] tracking-[0.03em] text-marble hover:text-ember"
             >
               {casino.name}
             </Link>
-            <p className="text-[0.72rem] text-dust">★ {score(casino.rating)} · {casino.license}</p>
+            <p className="text-[0.72rem] text-dust">★ {score(casino.rating, lang)} · {casino.license}</p>
           </div>
         </div>
         <span className="chip shrink-0 border-ember/40 text-ember">{bonusText(t, casino.bonusType, "label")}</span>
@@ -54,8 +56,10 @@ export function BonusCard({ casino }: { casino: Casino }) {
 
 export function PostCard({ post, large = false }: { post: Post; large?: boolean }) {
   const t = useT();
+  const lang = useLang();
+  const href = useLp();
   return (
-    <Link href={`/ratgeber/${post.slug}`} className="group plaque flex h-full flex-col overflow-hidden transition-colors duration-500 hover:border-aurum/40">
+    <Link href={href(`/ratgeber/${post.slug}`)} className="group plaque flex h-full flex-col overflow-hidden transition-colors duration-500 hover:border-aurum/40">
       <div className={`relative overflow-hidden ${large ? "aspect-[16/9]" : "aspect-[16/8]"}`}>
         {post.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -71,7 +75,7 @@ export function PostCard({ post, large = false }: { post: Post; large?: boolean 
       </div>
       <div className="flex flex-1 flex-col p-6">
         <p className="eyebrow text-[0.62rem]">
-          {post.category} <span className="text-dust">· {formatDate(post.date)}</span>
+          {post.category} <span className="text-dust">· {formatDate(post.date, lang)}</span>
         </p>
         <h3 className={`mt-3 font-display leading-snug tracking-[0.02em] text-marble transition-colors group-hover:text-ember ${large ? "text-[1.7rem]" : "text-[1.3rem]"}`}>
           {post.title}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HREFLANG, OG_LOCALE, lp, type Lang } from "./i18n";
 import { getSite } from "./store";
 import { siteUrl } from "./utils";
 
@@ -6,31 +7,53 @@ import { siteUrl } from "./utils";
  * SEO-помощники: canonical + hreflang, OG-поля и разметка schema.org (JSON-LD).
  */
 
-export const LOCALE = "de_DE";
+/** Адреса страницы на обоих языках. Нет en - страница есть только по-немецки. */
+export type Alternates = { de: string; en?: string };
+
+/** Немецкий путь → адреса на обоих языках (когда английский адрес выводится из немецкого) */
+export const both = (dePath: string): Alternates => ({ de: dePath, en: lp("en", dePath) });
 
 /** Метаданные страницы: заголовок, описание, canonical, hreflang и OG */
 export async function pageMeta({
+  lang,
   title,
   description,
-  path,
+  alternates,
   absoluteTitle = false,
   type = "website",
   noindex = false,
 }: {
+  lang: Lang;
   title: string;
   description: string;
-  path: string;
+  alternates: Alternates;
   absoluteTitle?: boolean;
   type?: "website" | "article";
   noindex?: boolean;
 }): Promise<Metadata> {
-  const { settings } = await getSite();
-  const url = path === "/" ? siteUrl() : abs(path);
+  const { settings } = await getSite(lang);
+  const path = (lang === "en" ? alternates.en : alternates.de) ?? alternates.de;
+  // hreflang указываем только между индексируемыми версиями
+  const languages: Record<string, string> = noindex
+    ? {}
+    : {
+        [HREFLANG.de]: alternates.de,
+        ...(alternates.en ? { [HREFLANG.en]: alternates.en } : {}),
+        "x-default": alternates.de,
+      };
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description: clip(description, 160),
-    alternates: { canonical: path, languages: { "de-DE": path, "x-default": path } },
-    openGraph: { title, description: clip(description, 200), url, type, locale: LOCALE, siteName: settings.siteName },
+    alternates: { canonical: path, languages },
+    openGraph: {
+      title,
+      description: clip(description, 200),
+      url: abs(path),
+      type,
+      locale: OG_LOCALE[lang],
+      ...(alternates.en ? { alternateLocale: OG_LOCALE[lang === "en" ? "de" : "en"] } : {}),
+      siteName: settings.siteName,
+    },
     twitter: { card: "summary_large_image", title, description: clip(description, 200) },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
   };
@@ -56,14 +79,16 @@ export function plain(md: string) {
 }
 
 export function abs(path: string) {
-  return `${siteUrl()}${path}`;
+  return path === "/" ? siteUrl() : `${siteUrl()}${path}`;
 }
 
-export function breadcrumbs(items: { name: string; path: string }[]) {
+/** Хлебные крошки. Пути - уже на нужном языке. */
+export function breadcrumbs(lang: Lang, items: { name: string; path: string }[]) {
+  const home = lang === "en" ? { name: "Home", path: "/en" } : { name: "Startseite", path: "/" };
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [{ name: "Startseite", path: "/" }, ...items].map((it, i) => ({
+    itemListElement: [home, ...items].map((it, i) => ({
       "@type": "ListItem",
       position: i + 1,
       name: it.name,

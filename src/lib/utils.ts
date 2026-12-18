@@ -1,3 +1,4 @@
+import { NUM_LOCALE, type Lang } from "./i18n";
 import { BONUS_TYPES, type BonusType } from "./types";
 
 export function slugify(input: string) {
@@ -26,24 +27,24 @@ export function bonusLabel(type: BonusType) {
   return bonusType(type).label;
 }
 
-/** «Ohne Umsatz», «umsatzfrei», «wager-free» */
+/** «Ohne Umsatz», «umsatzfrei», «wager-free», «No wagering» */
 export function isWagerFree(wager: string) {
-  return /ohne|frei|free|kein/i.test(wager);
+  return /ohne|frei|free|kein|\bno\b/i.test(wager);
 }
 
-/** Оценка в немецком формате: 9,6 */
-export function score(n: number) {
-  return n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Оценка: 9,6 по-немецки, 9.6 по-английски */
+export function score(n: number, lang: Lang = "de") {
+  return n.toLocaleString(NUM_LOCALE[lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-export function formatDate(iso: string) {
+export function formatDate(iso: string, lang: Lang = "de") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(NUM_LOCALE[lang], { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function monthYear(date = new Date()) {
-  return date.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+export function monthYear(date = new Date(), lang: Lang = "de") {
+  return date.toLocaleDateString(NUM_LOCALE[lang], { month: "long", year: "numeric" });
 }
 
 export function initials(name: string) {

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { saveCasino } from "@/app/admin/actions";
 import { CasinoRow } from "@/components/CasinoRow";
-import { BONUS_TYPES, PRESET_PAYMENTS, PRESET_TAGS, type Casino } from "@/lib/types";
+import { autoEn } from "@/lib/auto-en";
+import { BONUS_TYPES, PRESET_PAYMENTS, PRESET_TAGS, TAG_EN, type Casino } from "@/lib/types";
 import { score, slugify } from "@/lib/utils";
 import { ChipsInput, Field, useDirtyGuard, ImageInput, Notice, SubmitButton, Toggle } from "./inputs";
 import { SeoPreview } from "./SeoPreview";
@@ -193,6 +194,8 @@ export function CasinoForm({ casino, isNew }: { casino: Casino; isNew: boolean }
         </div>
       </Section>
 
+      <EnglishSection c={c} />
+
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-4 border-t hairline bg-nyx/90 px-4 py-4 backdrop-blur md:-mx-8 md:px-8">
         <Link href="/admin/casinos" className="text-[0.74rem] tracking-[0.18em] text-ash uppercase hover:text-marble">
           ← Назад
@@ -200,5 +203,74 @@ export function CasinoForm({ casino, isNew }: { casino: Casino; isNew: boolean }
         <SubmitButton pending={pending}>{isNew ? "Добавить казино" : "Сохранить"}</SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Английская версия обзора (/en/casinos/…). Пустые поля - немецкий текст или автоперевод. */
+function EnglishSection({ c }: { c: Casino }) {
+  const en = c.en ?? {};
+  const has = Object.keys(en).length > 0;
+  const auto = (v: string) => (v ? `Пусто - «${autoEn(v)}» (автоперевод)` : "");
+  const de = "Пусто - покажется немецкий текст";
+  return (
+    <details open={has} className="plaque group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 md:px-7">
+        <span>
+          <span className="inscription block text-[1.05rem] text-marble">English - английская версия</span>
+          <span className="mt-1 block text-[0.8rem] text-dust">
+            Страница /en/casinos/{c.slug || "…"}. Пока нет английского обзора, она показывает немецкий текст и закрыта от индексации.
+          </span>
+        </span>
+        <span className="shrink-0 text-[0.72rem] tracking-[0.14em] uppercase">
+          {en.review ? <span className="text-laurel">обзор переведён</span> : <span className="text-dust">не переведено</span>}
+          <span className="ml-3 inline-block text-aurum transition-transform group-open:rotate-90">›</span>
+        </span>
+      </summary>
+      <div className="grid gap-5 border-t hairline p-5 md:p-7" lang="en">
+        <Field label="Bonus title" hint={auto(c.bonusTitle)}>
+          <input name="en.bonusTitle" defaultValue={en.bonusTitle} placeholder={autoEn(c.bonusTitle) || "200% up to €2,000 + 150 free spins"} className="field" />
+        </Field>
+        <Field label="Bonus details" hint={c.bonusDetails ? de : ""}>
+          <textarea name="en.bonusDetails" defaultValue={en.bonusDetails} rows={2} className="field" />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-4">
+          <Field label="Wagering" hint="«No wagering» подсвечивается зелёным">
+            <input name="en.wager" defaultValue={en.wager} placeholder={autoEn(c.wager)} className="field" />
+          </Field>
+          <Field label="Min. deposit">
+            <input name="en.minDeposit" defaultValue={en.minDeposit} placeholder={autoEn(c.minDeposit)} className="field" />
+          </Field>
+          <Field label="Payout speed" hint="min / hrs / days - для сортировки">
+            <input name="en.payoutSpeed" defaultValue={en.payoutSpeed} placeholder={autoEn(c.payoutSpeed)} className="field" />
+          </Field>
+          <Field label="Licence">
+            <input name="en.license" defaultValue={en.license} placeholder={autoEn(c.license)} className="field" />
+          </Field>
+        </div>
+        <p className="-mt-2 text-[0.75rem] text-dust">
+          Серым в полях - что будет на сайте, если оставить пустым. Теги переводятся сами:{" "}
+          {c.tags.map((t) => TAG_EN[t] ?? t).join(", ") || "-"}.
+        </p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Pros" hint="Каждый с новой строки. Пусто - немецкие">
+            <textarea name="en.pros" defaultValue={(en.pros ?? []).join("\n")} rows={4} className="field" />
+          </Field>
+          <Field label="Cons" hint="Каждый с новой строки. Пусто - немецкие">
+            <textarea name="en.cons" defaultValue={(en.cons ?? []).join("\n")} rows={4} className="field" />
+          </Field>
+        </div>
+        <Field label="Review (English)" hint="Та же разметка, что и в немецком обзоре: ## заголовок, - список, **жирный**">
+          <textarea name="en.review" defaultValue={en.review} rows={12} className="field font-mono text-[0.85rem] leading-relaxed" />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="SEO title" hint="Пусто - «Name Review 2026: Bonus, Payouts & Experience»">
+            <input name="en.seoTitle" defaultValue={en.seoTitle} className="field" />
+          </Field>
+          <Field label="SEO description" hint="Пусто - соберётся из бонуса, выплат и оценки">
+            <textarea name="en.seoDescription" defaultValue={en.seoDescription} rows={2} className="field" />
+          </Field>
+        </div>
+      </div>
+    </details>
   );
 }

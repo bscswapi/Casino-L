@@ -1,12 +1,17 @@
 import Link from "next/link";
+import { bonusPath, lp, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/store";
 import { bonusText, telHref } from "@/lib/texts";
 import { BONUS_TYPES, type Settings } from "@/lib/types";
 import { safeUrl } from "@/lib/utils";
 import { Logo, Meander } from "./ui";
 
-export async function Footer({ settings }: { settings: Settings }) {
-  const t = await getT();
+/** Сайт партнёрской сети заказчика */
+const AGENCY_URL = "https://www.olimpagency.com/en";
+
+export async function Footer({ settings, lang }: { settings: Settings; lang: Lang }) {
+  const t = await getT(lang);
+  const href = (path: string) => lp(lang, path);
   const phone = t("common.phone");
   const socials = [
     { label: "Stream", href: settings.streamUrl },
@@ -18,22 +23,22 @@ export async function Footer({ settings }: { settings: Settings }) {
     {
       title: t("footer.col1"),
       links: [
-        { label: t("footer.linkCasinos"), href: "/casinos" },
-        { label: t("footer.linkBoni"), href: "/boni" },
-        { label: t("footer.linkRatgeber"), href: "/ratgeber" },
-        { label: t("footer.linkMethod"), href: "/#methodik" },
+        { label: t("footer.linkCasinos"), href: href("/casinos") },
+        { label: t("footer.linkBoni"), href: href("/boni") },
+        { label: t("footer.linkRatgeber"), href: href("/ratgeber") },
+        { label: t("footer.linkMethod"), href: href("/#methodik") },
       ],
     },
     {
       title: t("footer.col2"),
-      links: BONUS_TYPES.filter((b) => b.id !== "welcome").map((b) => ({ label: bonusText(t, b.id, "label"), href: `/boni/${b.slug}` })),
+      links: BONUS_TYPES.filter((b) => b.id !== "welcome").map((b) => ({ label: bonusText(t, b.id, "label"), href: bonusPath(lang, b.id) })),
     },
     {
       title: t("footer.col3"),
       links: [
-        { label: t("footer.linkResponsible"), href: "/verantwortungsvoll-spielen" },
-        { label: t("footer.linkImpressum"), href: "/impressum" },
-        { label: t("footer.linkPrivacy"), href: "/datenschutz" },
+        { label: t("footer.linkResponsible"), href: href("/verantwortungsvoll-spielen") },
+        { label: t("footer.linkImpressum"), href: href("/impressum") },
+        { label: t("footer.linkPrivacy"), href: href("/datenschutz") },
       ],
     },
   ];
@@ -45,6 +50,11 @@ export async function Footer({ settings }: { settings: Settings }) {
         <div className="sm:col-span-2 lg:col-span-4">
           <Logo name={settings.siteName} />
           <p className="mt-6 max-w-sm leading-relaxed text-ash">{settings.tagline}</p>
+          {t("footer.agencyText") && (
+            <a href={AGENCY_URL} target="_blank" rel="noopener" hrefLang="en" className="mt-4 block text-[0.92rem] text-ash transition-colors hover:text-marble">
+              <span className="text-dust">{t("footer.agencyLabel")}</span> {t("footer.agencyText")}
+            </a>
+          )}
           {settings.contactEmail && (
             <a href={`mailto:${settings.contactEmail}`} className="mt-4 inline-block text-[0.92rem] text-ash hover:text-marble">
               {settings.contactEmail}

@@ -22,6 +22,24 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4. Без вн
 
 Старые адреса `/bonuses` и `/guides` редиректят (301) на новые.
 
+**Английская версия** (`/en`)
+
+Немецкий сайт остаётся по старым адресам, английский живёт под `/en` с английскими адресами:
+`/en/casinos`, `/en/bonuses/<тип>`, `/en/guides/<статья>`, `/en/responsible-gambling`, `/en/imprint`, `/en/privacy`.
+Переключатель **DE | EN** в шапке (на телефоне - в меню) ведёт на тот же раздел на другом языке.
+
+- Интерфейс, FAQ, методика, типы бонусов, главная - переведены по умолчанию, меняются в админке
+  («Тексты» → English, «Настройки» → блок English).
+- Казино: у каждого в админке блок English. Пока поле пустое, короткие поля (бонус, вейджер, выплата, депозит)
+  переводятся автоматически («Bis zu 24 Std.» → «Up to 24 hrs»), теги - по словарю, остальное показывается по-немецки.
+  **Без английского обзора** страница `/en/casinos/<slug>` показывает немецкий текст с пометкой, закрыта от индексации
+  и не попадает в sitemap/hreflang - чтобы Google не видел дублей.
+- Статьи: на `/en` только те, у которых заполнены английский заголовок и текст. Свой английский адрес задаётся в блоке English.
+- Impressum и Datenschutz без перевода показываются по-немецки с пометкой «действует немецкий оригинал».
+- Демо-контент переведён целиком: перевод подставляется, пока немецкий текст не менялся.
+- hreflang `de-DE` / `en` / `x-default` на каждой странице, обе версии в sitemap, `<html lang>` по языку.
+- В футере ссылка на партнёрскую сеть [OLIMP Agency](https://www.olimpagency.com/en) (текст - в «Тексты» → Футер).
+
 **SEO**
 
 - `lang="de"`, `og:locale de_DE`, canonical и hreflang на каждой странице.
@@ -85,8 +103,13 @@ npm run dev        # http://localhost:3000, админка: /admin
 | Типы бонусов (немецкие адреса и тексты посадочных), пресеты тегов и оплат | `src/lib/types.ts` |
 | SEO-помощники (canonical, JSON-LD) | `src/lib/seo.tsx` |
 | Хранилище (Redis / файл) | `src/lib/store.ts` |
-| Главная | `src/app/(site)/page.tsx` (FAQ и шаги методики — там же) |
-| Ответственная игра | `src/app/(site)/verantwortungsvoll-spielen/page.tsx` |
+| Языки и адреса (`/en/...`), переключатель | `src/lib/i18n.ts`, `src/components/Header.tsx` |
+| Английские тексты по умолчанию | `src/lib/texts-en.ts`, `src/lib/seed-en.ts`, типы бонусов - `src/lib/types.ts` (`en`) |
+| Сборка английской версии из базы, автоперевод | `src/lib/localize.ts`, `src/lib/auto-en.ts` |
+| Страницы (общие для обоих языков) | `src/views/*` - маршруты в `src/app/(site)` и `src/app/en` только вызывают их |
+| Логотип (корона) и иконки | `public/brand/`, `src/app/icon.png`, `src/app/apple-icon.png`, `src/components/ui.tsx` (`BrandMark`) |
+| Главная | `src/views/home.tsx` |
+| Ответственная игра | `src/views/responsible.tsx` |
 | Строка рейтинга | `src/components/CasinoRow.tsx` |
 | Админка | `src/app/admin/*`, `src/components/admin/*` |
 

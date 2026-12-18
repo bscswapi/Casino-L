@@ -1,10 +1,12 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { cache } from "react";
+import type { Lang } from "./i18n";
+import { localizeCasino, localizePost, localizeSettings } from "./localize";
 import { blankCasino, blankPost, defaultSettings, seedDB } from "./seed";
-import { defaultFaq, defaultSteps, makeT } from "./texts";
+import { DEFAULT_FAQ, DEFAULT_STEPS, defaultFaq, defaultSteps, makeT } from "./texts";
 import { monthYear } from "./utils";
-import type { DB, StorageMode } from "./types";
+import type { DB, Post, StorageMode } from "./types";
 
 /*
  * Хранилище контента.
@@ -70,6 +72,11 @@ export function normalizeDB(db: Partial<DB> | null): DB {
     texts: db.texts ?? {},
     faq: db.faq ?? structuredClone(defaultFaq),
     steps: db.steps ?? structuredClone(defaultSteps),
+    // Английская версия. Нет в базе (старые данные) - значения по умолчанию
+    settingsEn: db.settingsEn ?? {},
+    textsEn: db.textsEn ?? {},
+    faqEn: db.faqEn ?? structuredClone(DEFAULT_FAQ.en),
+    stepsEn: db.stepsEn ?? structuredClone(DEFAULT_STEPS.en),
   };
 }
 
@@ -150,27 +157,38 @@ export async function getClicks(): Promise<Record<string, number>> {
 
 /* Удобные выборки для публичных страниц */
 
-export async function getSite() {
+/** Контент сайта на нужном языке. На /en казино и настройки уже переведены, статьи - только переведённые. */
+export const getSite = cache(async (lang: Lang = "de") => {
   const db = await getDB();
-  const casinos = db.casinos.filter((c) => c.published).sort((a, b) => a.order - b.order);
-  const posts = db.posts
-    .filter((p) => p.published)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
-  return { settings: db.settings, casinos, posts, texts: db.texts, faq: db.faq, steps: db.steps };
-}
+  const published = db.casinos.filter((c) => c.published).sort((a, b) => a.order - b.order);
+  const byDate = (a: Post, b: Post) => (a.date < b.date ? 1 : -1);
+  const posts = db.posts.filter((p) => p.published);
+  if (lang === "en") {
+    return {
+      settings: localizeSettings(db.settings, db.settingsEn),
+      casinos: published.map(localizeCasino),
+      posts: posts.map(localizePost).filter((p): p is Post => p !== null).sort(byDate),
+      texts: db.textsEn,
+      faq: db.faqEn,
+      steps: db.stepsEn,
+    };
+  }
+  return { settings: db.settings, casinos: published, posts: posts.sort(byDate), texts: db.texts, faq: db.faq, steps: db.steps };
+});
 
 /** Глобальные подстановки для текстов: {year} {month} {site} {phone} */
-export function textGlobals(texts: Record<string, string>, siteName: string) {
+export function textGlobals(texts: Record<string, string>, siteName: string, lang: Lang = "de") {
   return {
     year: new Date().getFullYear(),
-    month: monthYear(),
+    month: monthYear(new Date(), lang),
     site: siteName,
     phone: texts["common.phone"] ?? "0800 1 37 27 00",
   };
 }
 
-/** Тексты сайта для серверных компонентов: const t = await getT(); t("home.rankTitle") */
-export const getT = cache(async () => {
+/** Тексты сайта для серверных компонентов: const t = await getT(lang); t("home.rankTitle") */
+export const getT = cache(async (lang: Lang = "de") => {
   const db = await getDB();
-  return makeT(db.texts, textGlobals(db.texts, db.settings.siteName));
+  const texts = lang === "en" ? db.textsEn : db.texts;
+  return makeT(texts, textGlobals(texts, db.settings.siteName, lang), lang);
 });
